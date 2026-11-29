@@ -10,6 +10,54 @@ function cucumberUpgradeCanAfford(id) {
     }
 }
 
+function originUpgradeCanAfford(id) {
+    return function() {
+        return player.o.points.gte(tmp.o.upgrades[id].cost)
+    }
+}
+
+function getOriginBuyableCost(cost) {
+    if (hasUpgrade("t", 13)) cost = cost.div(1e6)
+    if (hasUpgrade("t", 15)) cost = cost.div("1e20")
+    return cost
+}
+
+function getSapphireDimensionMultiplier() {
+    return Decimal.pow(10, player.t.sapphires.times(10))
+}
+
+function multiplyDecimalPolynomials(a, b) {
+    let result = Array.from({ length: a.length + b.length - 1 }, () => new Decimal(0))
+    for (let i = 0; i < a.length; i++) {
+        for (let j = 0; j < b.length; j++) {
+            result[i + j] = result[i + j].add(a[i].times(b[j]))
+        }
+    }
+    return result
+}
+
+function integrateDecimalPolynomial(start, rate) {
+    let result = [new Decimal(start)]
+    for (let i = 0; i < rate.length; i++) {
+        result.push(rate[i].div(i + 1))
+    }
+    return result
+}
+
+function evaluateDecimalPolynomial(polynomial, value) {
+    let result = new Decimal(0)
+    for (let i = polynomial.length - 1; i >= 0; i--) {
+        result = result.times(value).add(polynomial[i])
+    }
+    return result
+}
+
+function payOriginUpgrade() {
+    if (!hasMilestone("t", 6)) {
+        player[this.layer].points = player[this.layer].points.sub(tmp[this.layer].upgrades[this.id].cost)
+    }
+}
+
 function buyMaxGeometricBuyable(layer, id, growthRate) {
     let points = player[layer].points
     let amount = getBuyableAmount(layer, id)
@@ -94,10 +142,11 @@ if (hasUpgrade('u', 22)) mult = mult.times(1e33)
 if (hasUpgrade('c', 31)) mult = mult.times(1e10)
 if (hasUpgrade('c', 32)) mult = mult.times(2e11)
 if (hasUpgrade('c', 41)) mult = mult.times(6e15)
+if (hasMilestone('t', 0)) mult = mult.times("1e20")
     mult = mult.times(buyableEffect('c', 15))
     mult = mult.times(buyableEffect('c', 16))
     if (hasUpgrade("i", 11)) {
-        let exponent = hasUpgrade("i", 13) ? 300 : hasUpgrade("i", 12) ? 200 : 150
+        let exponent = hasUpgrade("t", 34) ? 250000 : hasUpgrade("t", 33) ? 50000 : hasUpgrade("t", 32) ? 12500 : hasUpgrade("t", 31) ? 5000 : hasUpgrade("t", 15) ? 2900 : hasUpgrade("t", 13) ? 2000 : hasUpgrade("i", 13) ? 300 : hasUpgrade("i", 12) ? 200 : 150
         mult = mult.times(player.i.timeSpaceParticles.max(1).pow(exponent))
     }
     return mult
@@ -109,6 +158,7 @@ if (hasUpgrade('c', 41)) mult = mult.times(6e15)
     hotkeys: [
         {key: "c", description: "C: Reset for cucumber points", onPress(){if (canReset(this.layer)) doReset(this.layer)}},
     ],
+    resetsNothing() { return hasUpgrade("t", 25) },
     doReset(resettingLayer) {
         if (layers[resettingLayer].row > this.row) {
             let keepMoneyUnlock = resettingLayer !== "i" && hasUpgrade(this.layer, 21)
@@ -129,7 +179,10 @@ if (hasUpgrade('c', 41)) mult = mult.times(6e15)
             buyMaxBuyable(this.layer, 16)
         }
     },
-    passiveGeneration() { return hasMilestone("u", 0) || hasMilestone("i", 0) ? 1 : 0 },
+    passiveGeneration() {
+        if (hasMilestone("t", 0)) return 1e48
+        return hasMilestone("u", 0) || hasMilestone("i", 0) ? 1 : 0
+    },
     layerShown(){return true},
     infoboxes: {
     lore: {
@@ -144,6 +197,11 @@ title: "双倍黄瓜",
     cost: new Decimal(1),
     canAfford: cucumberUpgradeCanAfford(11),
     pay: payCucumberUpgrade,
+    style() {
+	  return hasUpgrade("t", 11)
+	      ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+	      : {}
+    },
     unlocked(){return true},
 },
        12: {
@@ -157,6 +215,11 @@ description(){
     cost: new Decimal(3),
     canAfford: cucumberUpgradeCanAfford(12),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 12)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
         },
        13: {
 title: "Cucumber!!!",
@@ -169,6 +232,11 @@ description(){
     cost: new Decimal(10),
     canAfford: cucumberUpgradeCanAfford(13),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 13)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
         },
        14: {
 title: "黄瓜殿堂",
@@ -176,6 +244,11 @@ title: "黄瓜殿堂",
     cost: new Decimal(30),
     canAfford: cucumberUpgradeCanAfford(14),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 14)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('c', 13)},
 },
        15: {
@@ -184,6 +257,11 @@ title: "黄瓜银行",
     cost: new Decimal(3200),
     canAfford: cucumberUpgradeCanAfford(15),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 15)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('c', 14)},
 },
        21: {
@@ -192,6 +270,11 @@ title: "黄瓜GO!",
     cost: new Decimal(40000),
     canAfford: cucumberUpgradeCanAfford(21),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 21)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('c', 15)},
 },
        22: {
@@ -200,6 +283,11 @@ title: "黄瓜之仙",
     cost: new Decimal(5e20),
     canAfford: cucumberUpgradeCanAfford(22),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 22)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('m', 13)},
 },
        23: {
@@ -208,6 +296,11 @@ title: "cucumber god",
     cost: new Decimal(1e25),
     canAfford: cucumberUpgradeCanAfford(23),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 23)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('c', 22)},
 },
         24: {
@@ -216,6 +309,11 @@ title: "cucumber king",
     cost: new Decimal(5.49e48),
     canAfford: cucumberUpgradeCanAfford(24),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 24)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('c', 23)},
 },
         25: {
@@ -224,6 +322,11 @@ title: "cucumber emperor",
     cost: new Decimal(1e100),
     canAfford: cucumberUpgradeCanAfford(25),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 25)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('c', 24)},
 },
         31: {
@@ -232,6 +335,11 @@ title: "dark cucumber",
     cost: new Decimal("1e1000"),
     canAfford: cucumberUpgradeCanAfford(31),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 31)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('u', 13)},
 },
         32: {
@@ -240,6 +348,11 @@ title: "infinite cucumber",
     cost: new Decimal("1e1310"),
     canAfford: cucumberUpgradeCanAfford(32),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 32)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('c', 31)},
 },
         33: {
@@ -248,6 +361,11 @@ title: "infinite cucumber^2",
     cost: new Decimal("1e1500"),
     canAfford: cucumberUpgradeCanAfford(33),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 33)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('c', 32)},
 },
         34: {
@@ -256,6 +374,11 @@ title: "infinite cucumber^3",
     cost: new Decimal("1e1630"),
     canAfford: cucumberUpgradeCanAfford(34),
     pay: payCucumberUpgrade,
+    style() {
+        return hasUpgrade("t", 34)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     unlocked(){return hasUpgrade('c', 33)},
 },
         35: {
@@ -263,6 +386,11 @@ title: "infinite cucumber^10086",
     description: "点数获取乘5e14",
     cost: new Decimal("1e2222"),
     canAfford: cucumberUpgradeCanAfford(35),
+    style() {
+        return hasUpgrade("t", 35)
+            ? { background: "linear-gradient(90deg, #ff0000, #00ff00)", color: "#ffffff" }
+            : {}
+    },
     pay: payCucumberUpgrade,
     unlocked(){return hasUpgrade('c', 34)},
 },
@@ -520,13 +648,17 @@ addLayer("m", {
         if (hasMilestone("i", 0)) mult = mult.times(100)
         if (hasMilestone("i", 1)) mult = mult.times(100)
         if (hasMilestone("i", 2)) mult = mult.times(100)
+        if (hasMilestone("t", 0)) mult = mult.times("1e18")
         return mult
     },
     gainExp() { // Calculate the exponent on main currency from bonuses
         return new Decimal(1)
     },
     requires: new Decimal(300000),
-    passiveGeneration() { return hasMilestone("i", 0) ? 1 : hasMilestone("u", 0) ? 0.1 : 0 },
+    passiveGeneration() {
+        if (hasMilestone("t", 0)) return 1e48
+        return hasMilestone("i", 0) ? 1 : hasMilestone("u", 0) ? 0.1 : 0
+    },
     getResetGain() {
         return player.c.points.div(300000).sqrt().floor().times(tmp.m.gainMult).sub(player.m.points).max(0)
     },
@@ -537,6 +669,7 @@ addLayer("m", {
     canReset() {
         return player.c.points.gte(this.getNextAt())
     },
+    resetsNothing() { return hasUpgrade("t", 25) },
     prestigeButtonText() {
         return "重置获得 +" + formatWhole(tmp[this.layer].resetGain) + " moneys<br>需要 " +
             formatWhole(tmp[this.layer].nextAt) + " 黄瓜点数（当前：" + formatWhole(player.c.points) + "）"
@@ -675,6 +808,7 @@ addLayer("u", {
         if (hasMilestone("i", 0)) mult = mult.times(10)
         if (hasMilestone("i", 1)) mult = mult.times(10)
         if (hasMilestone("i", 2)) mult = mult.times(10)
+        if (hasMilestone("t", 0)) mult = mult.times("1e10")
         return mult
     },
     passiveGeneration() { return hasMilestone("i", 5) ? 1 : 0 },
@@ -693,6 +827,7 @@ addLayer("u", {
     canReset() {
         return player.c.points.gte(this.requires)
     },
+    resetsNothing() { return hasUpgrade("t", 25) },
     prestigeButtonText() {
         return "重置获得 +" + formatWhole(tmp[this.layer].resetGain) + " universes<br>需要 " +
             format(tmp[this.layer].nextAt) + " 黄瓜点数"
@@ -814,6 +949,13 @@ addLayer("i", {
         if (hasUpgrade('i', 24)) mult = mult.times(12)
         return mult
     },
+    passiveGeneration() {
+        if (hasMilestone("t", 4)) return 1e8
+        if (hasMilestone("t", 3)) return 1e6
+        if (hasMilestone("t", 2)) return 1000
+        return hasMilestone("t", 1) ? 10 : 0
+    },
+    autoUpgrade() { return hasMilestone("t", 2) },
     requires: new Decimal("1e10300"),
     getResetGain() {
         let baseAmount = player.c.points
@@ -829,19 +971,27 @@ addLayer("i", {
     canReset() {
         return player.c.points.gte(this.requires)
     },
+    resetsNothing() { return hasUpgrade("t", 25) },
     prestigeButtonText() {
         return "重置获得 +" + formatWhole(tmp[this.layer].resetGain) + " infinities<br>需要 " +
             format(tmp[this.layer].nextAt) + " 黄瓜点数"
     },
     layerShown() {
-        return player.i.points.gte(this.requires) || player[this.layer].unlocked
+        return player[this.layer].unlocked
     },
     doReset(resettingLayer) {
         if (layers[resettingLayer].row > this.row) {
             layerDataReset(this.layer, ["points", "timeSpaceParticles", "oneDimensionalSpace", "twoDimensionalSpace", "threeDimensionalSpace", "fourDimensionalSpace"])
+            if (resettingLayer === "t" && hasMilestone("t", 3)) {
+                player.i.milestones = [0, 1, 3, 4, 5]
+            }
         }
     },
     update(diff) {
+        if (player.c.points.gt(this.requires) && !player.i.unlocked) {
+            player.i.unlocked = true
+            needCanvasUpdate = true
+        }
         if (hasUpgrade("i", 11)) {
             let particleGain = Decimal.pow(2, player.i.upgrades.length).times(player.i.oneDimensionalSpace.max(1))
             if (hasUpgrade("i", 24)) {
@@ -852,6 +1002,14 @@ addLayer("i", {
                 particleGain = particleGain.times(spaceProduct.pow(2))
             }
             if (hasUpgrade("o", 12)) particleGain = particleGain.pow(2)
+            if (hasUpgrade("t", 11)) particleGain = particleGain.times("1e1000000")
+            if (hasUpgrade("t", 12)) {
+                let spaceProduct = player.i.oneDimensionalSpace
+                    .times(player.i.twoDimensionalSpace)
+                    .times(player.i.threeDimensionalSpace)
+                    .times(player.i.fourDimensionalSpace)
+                particleGain = particleGain.times(spaceProduct.pow(2.2))
+            }
             player.i.timeSpaceParticles = player.i.timeSpaceParticles.add(particleGain.times(diff))
         }
         if (hasUpgrade("i", 14)) {
@@ -862,10 +1020,26 @@ addLayer("i", {
             let oneDimensionalSpaceGain = player.i.twoDimensionalSpace.max(1)
                 .times(spaceGainMultiplier)
                 .times(originSpaceGainMultiplier)
+            if (hasMilestone("t", 2)) oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e2000")
+            if (hasMilestone("t", 3)) oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e3000")
+            if (hasMilestone("t", 4)) oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e5000")
+            if (hasMilestone("t", 5)) oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e10000")
+            if (hasMilestone("t", 6)) oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e15000")
+            if (hasMilestone("t", 7)) oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e25000")
+            if (hasUpgrade("t", 11)) oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e88888")
+            if (hasUpgrade("t", 14)) oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e150000")
             let twoDimensionalSpaceGain = hasUpgrade("i", 21)
                 ? player.i.threeDimensionalSpace.times(spaceGainMultiplier)
                 : new Decimal(1)
             twoDimensionalSpaceGain = twoDimensionalSpaceGain.times(originSpaceGainMultiplier)
+            if (hasMilestone("t", 2)) twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e2000")
+            if (hasMilestone("t", 3)) twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e3000")
+            if (hasMilestone("t", 4)) twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e5000")
+            if (hasMilestone("t", 5)) twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e10000")
+            if (hasMilestone("t", 6)) twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e15000")
+            if (hasMilestone("t", 7)) twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e25000")
+            if (hasUpgrade("t", 11)) twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e88888")
+            if (hasUpgrade("t", 14)) twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e150000")
             player.i.oneDimensionalSpace = player.i.oneDimensionalSpace.add(oneDimensionalSpaceGain.times(diff))
             player.i.twoDimensionalSpace = player.i.twoDimensionalSpace.add(twoDimensionalSpaceGain.times(diff))
         }
@@ -877,11 +1051,31 @@ addLayer("i", {
             if (hasUpgrade("o", 14)) {
                 threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e150")
             }
+            if (hasMilestone("t", 2)) threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e2000")
+            if (hasMilestone("t", 3)) threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e3000")
+            if (hasMilestone("t", 4)) threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e5000")
+            if (hasMilestone("t", 5)) threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e10000")
+            if (hasMilestone("t", 6)) threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e15000")
+            if (hasMilestone("t", 7)) threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e25000")
+            if (hasUpgrade("t", 11)) threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e88888")
+            if (hasUpgrade("t", 14)) threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e150000")
             player.i.threeDimensionalSpace = player.i.threeDimensionalSpace.add(threeDimensionalSpaceGain.times(diff))
         }
         if (hasUpgrade("i", 22)) {
             let fourDimensionalSpaceGain = hasUpgrade("o", 13) ? new Decimal("1e100") : new Decimal(1)
             fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(buyableEffect("o", 11))
+            fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(buyableEffect("o", 12))
+            fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(buyableEffect("o", 13))
+            fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(buyableEffect("o", 14))
+            if (hasMilestone("t", 2)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e1999")
+            if (hasMilestone("t", 3)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e2999")
+            if (hasMilestone("t", 4)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e4999")
+            if (hasMilestone("t", 5)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e9999")
+            if (hasMilestone("t", 6)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e14999")
+            if (hasMilestone("t", 7)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e24999")
+            if (hasUpgrade("t", 11)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e30000")
+            if (hasUpgrade("t", 14)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e99999")
+            if (hasUpgrade("t", 21)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(getSapphireDimensionMultiplier())
             player.i.fourDimensionalSpace = player.i.fourDimensionalSpace.add(fourDimensionalSpaceGain.times(diff))
         }
         if (hasMilestone("i", 4)) {
@@ -904,11 +1098,47 @@ addLayer("i", {
             if (hasUpgrade("i", 14)) {
                 twoDimensionalSpaceGain = twoDimensionalSpaceGain.times(originSpaceGainMultiplier)
             }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 2)) {
+                twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e2000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 3)) {
+                twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e3000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 4)) {
+                twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e5000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 5)) {
+                twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e10000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 6)) {
+                twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e15000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 7)) {
+                twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e25000")
+            }
             let oneDimensionalSpaceGain = hasUpgrade("i", 14)
                 ? player.i.twoDimensionalSpace.max(1)
                     .times(spaceGainMultiplier)
                     .times(originSpaceGainMultiplier)
                 : new Decimal(0)
+            if (hasUpgrade("i", 14) && hasMilestone("t", 2)) {
+                oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e2000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 3)) {
+                oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e3000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 4)) {
+                oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e5000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 5)) {
+                oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e10000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 6)) {
+                oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e15000")
+            }
+            if (hasUpgrade("i", 14) && hasMilestone("t", 7)) {
+                oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e25000")
+            }
             let threeDimensionalSpaceGain = hasUpgrade("i", 21) ? new Decimal(1) : new Decimal(0)
             if (hasUpgrade("i", 21) && hasUpgrade("i", 22)) {
                 threeDimensionalSpaceGain = player.i.fourDimensionalSpace.times(100)
@@ -916,11 +1146,38 @@ addLayer("i", {
             if (hasUpgrade("i", 21) && hasUpgrade("o", 14)) {
                 threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e150")
             }
+            if (hasUpgrade("i", 21) && hasMilestone("t", 2)) {
+                threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e2000")
+            }
+            if (hasUpgrade("i", 21) && hasMilestone("t", 3)) {
+                threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e3000")
+            }
+            if (hasUpgrade("i", 21) && hasMilestone("t", 4)) {
+                threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e5000")
+            }
+            if (hasUpgrade("i", 21) && hasMilestone("t", 5)) {
+                threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e10000")
+            }
+            if (hasUpgrade("i", 21) && hasMilestone("t", 6)) {
+                threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e15000")
+            }
+            if (hasUpgrade("i", 21) && hasMilestone("t", 7)) {
+                threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e25000")
+            }
             let fourDimensionalSpaceGain = hasUpgrade("i", 22)
                 ? (hasUpgrade("o", 13) ? new Decimal("1e100") : new Decimal(1))
                 : new Decimal(0)
             if (hasUpgrade("i", 22)) {
                 fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(buyableEffect("o", 11))
+                fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(buyableEffect("o", 12))
+                fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(buyableEffect("o", 13))
+                fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(buyableEffect("o", 14))
+                if (hasMilestone("t", 2)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e1999")
+                if (hasMilestone("t", 3)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e2999")
+                if (hasMilestone("t", 4)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e4999")
+                if (hasMilestone("t", 5)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e9999")
+                if (hasMilestone("t", 6)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e14999")
+                if (hasMilestone("t", 7)) fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e24999")
             }
             let particleGain = hasUpgrade("i", 11)
                 ? Decimal.pow(2, player.i.upgrades.length).times(player.i.oneDimensionalSpace.max(1))
@@ -933,7 +1190,30 @@ addLayer("i", {
                 particleGain = particleGain.times(spaceProduct.pow(2))
             }
             if (hasUpgrade("o", 12)) particleGain = particleGain.pow(2)
-            let exponent = hasUpgrade("o",11) ? 1225 : hasUpgrade("i",23) ? 900 : hasUpgrade("i", 13) ? 300 : hasUpgrade("i", 12) ? 200 : 150
+            if (hasUpgrade("t", 12)) {
+                let spaceProduct = player.i.oneDimensionalSpace
+                    .times(player.i.twoDimensionalSpace)
+                    .times(player.i.threeDimensionalSpace)
+                    .times(player.i.fourDimensionalSpace)
+                particleGain = particleGain.times(spaceProduct.pow(2.2))
+            }
+            if (hasUpgrade("t", 11)) {
+                oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e88888")
+                twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e88888")
+                threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e88888")
+                fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e30000")
+                particleGain = particleGain.times("1e1000000")
+            }
+            if (hasUpgrade("t", 14)) {
+                oneDimensionalSpaceGain = oneDimensionalSpaceGain.times("1e150000")
+                twoDimensionalSpaceGain = twoDimensionalSpaceGain.times("1e150000")
+                threeDimensionalSpaceGain = threeDimensionalSpaceGain.times("1e150000")
+                fourDimensionalSpaceGain = fourDimensionalSpaceGain.times("1e99999")
+            }
+            if (hasUpgrade("t", 21)) {
+                fourDimensionalSpaceGain = fourDimensionalSpaceGain.times(getSapphireDimensionMultiplier())
+            }
+            let exponent = hasUpgrade("t", 34) ? 250000 : hasUpgrade("t", 33) ? 50000 : hasUpgrade("t", 32) ? 12500 : hasUpgrade("t", 31) ? 5000 : hasUpgrade("t", 15) ? 2900 : hasUpgrade("t", 13) ? 2000 : hasUpgrade("o",11) ? 1225 : hasUpgrade("i",23) ? 900 : hasUpgrade("i", 13) ? 300 : hasUpgrade("i", 12) ? 200 : 150
             let particleMultiplier = hasUpgrade("i", 11) ? player.i.timeSpaceParticles.max(1).pow(exponent) : new Decimal(1)
             return "四维时空：" + format(player.i.fourDimensionalSpace) +
                 "<br>四维时空获取速度：" + format(fourDimensionalSpaceGain) + "/秒" +
@@ -1060,8 +1340,11 @@ addLayer("o", {
     exponent: 0.5, // Prestige currency exponent
     gainMult() { // Calculate the multiplier for main currency from bonuses
         let mult = new Decimal(1) // Initialize gain multiplier
+        if (hasUpgrade('o', 24)) mult = mult.times(10)
+        if (hasUpgrade('o', 25)) mult = mult.times(11.4514)
         return mult
     },
+    passiveGeneration() { return hasMilestone("t", 7) ? 1 : 0 },
      requires: new Decimal("e2325000"),
     getResetGain() {
         let baseAmount = player.c.points
@@ -1077,6 +1360,7 @@ addLayer("o", {
     canReset() {
         return player.c.points.gte(this.requires)
     },
+    resetsNothing() { return hasUpgrade("t", 25) },
     prestigeButtonText() {
         return "重置获得 +" + formatWhole(tmp[this.layer].resetGain) + " origin<br>需要 " +
             format(tmp[this.layer].nextAt) + " 黄瓜点数"
@@ -1089,61 +1373,110 @@ addLayer("o", {
             layerDataReset(this.layer, ["points", "timeSpaceParticles", "oneDimensionalSpace", "twoDimensionalSpace", "threeDimensionalSpace", "fourDimensionalSpace"])
         }
     },
+    autoUpgrade() { return hasMilestone("t", 6) },
+    automate() {
+        if (hasMilestone("t", 5)) {
+            buyBuyable(this.layer, 11)
+            buyBuyable(this.layer, 12)
+            buyBuyable(this.layer, 13)
+            buyBuyable(this.layer, 14)
+        }
+    },
     upgrades: {
         11: {
             title: "!#!$#%^%&^&*^",
             description: "时空粒子获取指数加325",
             cost: new Decimal(1),
+            canAfford: originUpgradeCanAfford(11),
+            pay: payOriginUpgrade,
             unlocked() { return true },
         },
         12: {
             title: "DFTT#%@$@YY^E%",
             description: "时空粒子获取^2",
             cost: new Decimal(2),
+            canAfford: originUpgradeCanAfford(12),
+            pay: payOriginUpgrade,
             unlocked() { return hasUpgrade('o',11) },
         },
         13: {
             title: "Y$%W#^QYRU",
             description: "四维时空获取乘1e100",
             cost: new Decimal(4),
+            canAfford: originUpgradeCanAfford(13),
+            pay: payOriginUpgrade,
             unlocked() { return hasUpgrade('o',12) },
         },
         14: {
             title: "J%%@$T#^YY%",
             description: "三维时空获取乘1e150",
             cost: new Decimal(9),
+            canAfford: originUpgradeCanAfford(14),
+            pay: payOriginUpgrade,
             unlocked() { return hasUpgrade('o',13) },
         },
         15: {
             title: "%@#%#Y%JYBEE",
             description: "一,和二维时空获取乘1e666",
             cost: new Decimal(100),
+            canAfford: originUpgradeCanAfford(15),
+            pay: payOriginUpgrade,
             unlocked() { return hasUpgrade('o',14) },
         },
         21: {
             title: "123456",
             description: "解锁1维原点",
             cost: new Decimal(500),
+            canAfford: originUpgradeCanAfford(21),
+            pay: payOriginUpgrade,
             unlocked() { return hasUpgrade('o',15) },
         },
         22: {
             title: "admin",
             description: "一,和二维时空获取乘1e2000",
             cost: new Decimal(501),
+            canAfford: originUpgradeCanAfford(22),
+            pay: payOriginUpgrade,
             unlocked() { return hasUpgrade('o',21) },
         },
         23: {
             title: "ccc",
-            description: "抵达0.01版本终点（急着上传)",
+            description: "解锁二维原点",
             cost: new Decimal(1000),
+            canAfford: originUpgradeCanAfford(23),
+            pay: payOriginUpgrade,
             unlocked() { return hasUpgrade('o',22) },
+        },
+        24: {
+            title: "ccc^2",
+            description: "解锁三维原点,origin获取乘10",
+            cost: new Decimal(1001),
+            canAfford: originUpgradeCanAfford(24),
+            pay: payOriginUpgrade,
+            unlocked() { return hasUpgrade('o',23) },
+        },
+        25: {
+            title: "ccc^3",
+            description: "解锁四维原点,origin获取乘11.4514",
+            cost: new Decimal(10001),
+            canAfford: originUpgradeCanAfford(25),
+            pay: payOriginUpgrade,
+            unlocked() { return hasUpgrade('o',24) },
+        },
+        31: {
+            title: "ccc^10086",
+            description: "解锁新层级",
+            cost: new Decimal(200000),
+            canAfford: originUpgradeCanAfford(31),
+            pay: payOriginUpgrade,
+            unlocked() { return hasUpgrade('o',25) },
         },
     },
     buyables: {
         11: {
             title: "一维原点",
             cost(x) {
-                return new Decimal(5).pow(Decimal.pow(2, x))
+                return getOriginBuyableCost(new Decimal(5).pow(Decimal.pow(2, x)))
             },
             effect(x) {
                 return Decimal.pow(10, x.times(22))
@@ -1158,9 +1491,618 @@ addLayer("o", {
             canAfford() { return player.o.points.gte(tmp.o.buyables[this.id].cost) },
             buy() {
                 let cost = tmp.o.buyables[this.id].cost
-                player.o.points = player.o.points.sub(cost)
+                if (!hasMilestone("t", 4)) player.o.points = player.o.points.sub(cost)
+                setBuyableAmount("o", this.id, getBuyableAmount("o", this.id).add(1))
+            },
+        },
+        12: {
+            title: "二维原点",
+            cost(x) {
+                return getOriginBuyableCost(new Decimal(5).times(Decimal.pow(2.6, x)))
+            },
+            effect(x) {
+                return Decimal.pow(10, x.times(100))
+            },
+            display() {
+                return "每级使四维时空获取速度乘1e100<br>当前等级：" +
+                    formatWhole(getBuyableAmount(this.layer, this.id)) +
+                    "<br>当前效果：x" + format(buyableEffect(this.layer, this.id)) +
+                    "<br>下一级成本：" + format(tmp[this.layer].buyables[this.id].cost) + " origin"
+            },
+            unlocked() { return hasUpgrade("o", 22) },
+            canAfford() { return player.o.points.gte(tmp.o.buyables[this.id].cost) },
+            buy() {
+                let cost = tmp.o.buyables[this.id].cost
+                if (!hasMilestone("t", 4)) player.o.points = player.o.points.sub(cost)
+                setBuyableAmount("o", this.id, getBuyableAmount("o", this.id).add(1))
+            },
+        },
+        13: {
+            title: "三维原点",
+            cost(x) {
+                return getOriginBuyableCost(new Decimal(5).times(Decimal.pow(3.01, x)))
+            },
+            effect(x) {
+                return Decimal.pow(10, x.times(333))
+            },
+            display() {
+                return "每级使四维时空获取速度乘1e333<br>当前等级：" +
+                    formatWhole(getBuyableAmount(this.layer, this.id)) +
+                    "<br>当前效果：x" + format(buyableEffect(this.layer, this.id)) +
+                    "<br>下一级成本：" + format(tmp[this.layer].buyables[this.id].cost) + " origin"
+            },
+            unlocked() { return hasUpgrade("o", 24) },
+            canAfford() { return player.o.points.gte(tmp.o.buyables[this.id].cost) },
+            buy() {
+                let cost = tmp.o.buyables[this.id].cost
+                if (!hasMilestone("t", 4)) player.o.points = player.o.points.sub(cost)
+                setBuyableAmount("o", this.id, getBuyableAmount("o", this.id).add(1))
+            },
+        },
+        14: {
+            title: "四维原点",
+            cost(x) {
+                return getOriginBuyableCost(new Decimal(5).times(Decimal.pow(3.7, x)))
+            },
+            effect(x) {
+                return Decimal.pow(10, x.times(666))
+            },
+            display() {
+                return "每级使四维时空获取速度乘1e666<br>当前等级：" +
+                    formatWhole(getBuyableAmount(this.layer, this.id)) +
+                    "<br>当前效果：x" + format(buyableEffect(this.layer, this.id)) +
+                    "<br>下一级成本：" + format(tmp[this.layer].buyables[this.id].cost) + " origin"
+            },
+            unlocked() { return hasUpgrade("o", 25) },
+            canAfford() { return player.o.points.gte(tmp.o.buyables[this.id].cost) },
+            buy() {
+                let cost = tmp.o.buyables[this.id].cost
+                if (!hasMilestone("t", 4)) player.o.points = player.o.points.sub(cost)
                 setBuyableAmount("o", this.id, getBuyableAmount("o", this.id).add(1))
             },
         },
     },
+})
+addLayer("t", {
+    name: 'timewell', // This is optional, only used in a few places, If absent it just uses the layer id.
+    symbol: 'T', // This appears on the layer's node. Default is the id with the first letter capitalized
+    position: 6, // Horizontal position within a row. By default it uses the layer id and sorts in alphabetical order
+    row: 3, // Row the layer is in on the tree (0 is the first row)
+    startData() { return {
+        unlocked: false,
+        points: new Decimal(0),
+        sapphires: new Decimal(0),
+        rubies: new Decimal(0),
+        emeralds: new Decimal(0),
+        radiantGems: new Decimal(0),
+        darkGems: new Decimal(0),
+    }},
+    color: "#1e00ff",
+    resource: "timewells", // Name of prestige currency
+    baseResource: "origin", // Name of resource prestige is based on
+     baseAmount() {return player.o.points}, // Get the current amount of baseResource
+    type: "custom", // normal: cost to gain currency depends on amount gained. static: cost depends on how much you already have
+    exponent: 0.5, // Prestige currency exponent
+    gainMult() { // Calculate the multiplier for main currency from bonuses
+        let mult = new Decimal(1) // Initialize gain multiplier
+        if (hasUpgrade("t", 11)) mult = mult.times(3)
+        if (hasUpgrade("t", 12)) mult = mult.times(4)
+        if (hasUpgrade("t", 13)) mult = mult.times(4)
+        if (hasUpgrade("t", 14)) mult = mult.times(5)
+        if (hasUpgrade("t", 15)) mult = mult.times(6)
+        if (hasUpgrade("t", 21)) mult = mult.times(6)
+        if (hasUpgrade("t", 22)) mult = mult.times(7)
+        if (hasUpgrade("t", 23)) mult = mult.times(8.57)
+        if (hasUpgrade("t", 24)) mult = mult.times(9)
+        if (hasUpgrade("t", 25)) mult = mult.times(9.99)
+        if (hasUpgrade("t", 31)) mult = mult.times(11.1111)
+        if (hasUpgrade("t", 32)) mult = mult.times(10.9474)
+        if (hasUpgrade("t", 33)) mult = mult.times(9.1415926)
+        if (hasUpgrade("t", 34)) mult = mult.times(7.777777)
+        return mult
+    },
+     requires: new Decimal("100000"),
+     getResetGain() {
+        let baseAmount = player.o.points
+        if (baseAmount.lt(this.requires)) return new Decimal(0)
+        let totalTimewell = baseAmount.log(10).sub(5).div(10).floor().add(1)
+
+        return totalTimewell.times(tmp.t.gainMult)
+    },
+    getNextAt() {
+        let totalTimewell = this.getResetGain().div(tmp.t.gainMult)
+        return Decimal.pow(10, new Decimal(5).add(totalTimewell.times(10)))
+    },
+    canReset() {
+        return player.o.points.gte(this.requires)
+    },
+    prestigeButtonText() {
+        return "重置获得 +" + formatWhole(tmp[this.layer].resetGain) + " timewells<br>需要 " +
+            format(tmp[this.layer].nextAt) + " origin"
+    },
+    layerShown() {
+        return player.o.points.gte(this.requires) || player[this.layer].unlocked
+    },
+    doReset(resettingLayer) {
+        if (resettingLayer === this.layer) {
+            for (let layer in layers) {
+                if (layer === this.layer) continue
+                layerDataReset(layer)
+                player[layer].unlocked = false
+            }
+            needCanvasUpdate = true
+        } else if (layers[resettingLayer].row > this.row) {
+            layerDataReset(this.layer, ["points"])
+        }
+    },
+    update(diff) {
+        if (hasMilestone("t", 0)) {
+            if (!player.m.unlocked || !player.u.unlocked || !player.c.unlocked) needCanvasUpdate = true
+            player.m.unlocked = true
+            player.u.unlocked = true
+            player.c.unlocked = true
+        }
+        if (hasMilestone("t", 1)) {
+            if (!player.i.unlocked) needCanvasUpdate = true
+            player.i.unlocked = true
+        }
+        if (hasMilestone("t", 7)) {
+            if (!player.o.unlocked) needCanvasUpdate = true
+            player.o.unlocked = true
+        }
+        // Integrate the nested gem production rates over diff, including long offline ticks.
+        if (hasUpgrade("t", 25)) {
+            let elapsed = new Decimal(diff)
+            let gemGainMultiplier = new Decimal(1)
+            if (hasUpgrade("t", 31)) gemGainMultiplier = gemGainMultiplier.times("1e9")
+            if (hasUpgrade("t", 32)) gemGainMultiplier = gemGainMultiplier.times("5e8")
+            if (hasUpgrade("t", 33)) gemGainMultiplier = gemGainMultiplier.times("2.5e8")
+            if (hasUpgrade("t", 34)) gemGainMultiplier = gemGainMultiplier.times("1.25e8")
+            let darkGemPolynomial = [player.t.darkGems, gemGainMultiplier]
+            let gemGainPolynomial = [gemGainMultiplier]
+            let radiantGemRate = multiplyDecimalPolynomials(darkGemPolynomial, gemGainPolynomial)
+            let radiantGemPolynomial = integrateDecimalPolynomial(player.t.radiantGems, radiantGemRate)
+            let emeraldRate = multiplyDecimalPolynomials(radiantGemPolynomial, darkGemPolynomial)
+            emeraldRate = multiplyDecimalPolynomials(emeraldRate, gemGainPolynomial)
+            let emeraldPolynomial = integrateDecimalPolynomial(player.t.emeralds, emeraldRate)
+            let rubyRate = multiplyDecimalPolynomials(emeraldPolynomial, darkGemPolynomial)
+            rubyRate = multiplyDecimalPolynomials(rubyRate, gemGainPolynomial)
+            let rubyPolynomial = integrateDecimalPolynomial(player.t.rubies, rubyRate)
+            let sapphireRate = multiplyDecimalPolynomials(rubyPolynomial, darkGemPolynomial)
+            sapphireRate = multiplyDecimalPolynomials(sapphireRate, gemGainPolynomial)
+            let sapphirePolynomial = integrateDecimalPolynomial(player.t.sapphires, sapphireRate)
+
+            player.t.darkGems = player.t.darkGems.add(elapsed.times(gemGainMultiplier))
+            player.t.radiantGems = evaluateDecimalPolynomial(radiantGemPolynomial, elapsed)
+            player.t.emeralds = evaluateDecimalPolynomial(emeraldPolynomial, elapsed)
+            player.t.rubies = evaluateDecimalPolynomial(rubyPolynomial, elapsed)
+            player.t.sapphires = evaluateDecimalPolynomial(sapphirePolynomial, elapsed)
+        } else if (hasUpgrade("t", 21)) {
+            let elapsed = new Decimal(diff)
+            if (hasUpgrade("t", 22)) {
+                let startingRubies = player.t.rubies
+                let elapsedSquared = elapsed.pow(2)
+                let sapphireGain
+                let rubyGain
+                if (hasUpgrade("t", 23)) {
+                    let startingEmeralds = player.t.emeralds
+                    let emeraldGain
+                    if (hasUpgrade("t", 24)) {
+                        let startingRadiantGems = player.t.radiantGems
+                        let elapsedCubed = elapsedSquared.times(elapsed)
+                        let elapsedFourth = elapsedCubed.times(elapsed)
+                        emeraldGain = startingRadiantGems.times(elapsed).add(elapsedSquared.div(2))
+                        rubyGain = startingEmeralds.times(elapsed)
+                            .add(startingRadiantGems.times(elapsedSquared).div(2))
+                            .add(elapsedCubed.div(6))
+                        sapphireGain = startingRubies.times(elapsed)
+                            .add(startingEmeralds.times(elapsedSquared).div(2))
+                            .add(startingRadiantGems.times(elapsedCubed).div(6))
+                            .add(elapsedFourth.div(24))
+                        player.t.radiantGems = startingRadiantGems.add(elapsed)
+                    } else {
+                        rubyGain = startingEmeralds.times(elapsed).add(elapsedSquared.div(2))
+                        sapphireGain = startingRubies.times(elapsed)
+                            .add(startingEmeralds.times(elapsedSquared).div(2))
+                            .add(elapsed.pow(3).div(6))
+                        emeraldGain = elapsed
+                    }
+                    player.t.emeralds = startingEmeralds.add(emeraldGain)
+                } else {
+                    rubyGain = elapsed
+                    sapphireGain = startingRubies.times(elapsed).add(elapsedSquared.div(2))
+                }
+                player.t.sapphires = player.t.sapphires.add(sapphireGain)
+                player.t.rubies = startingRubies.add(rubyGain)
+            } else {
+                player.t.sapphires = player.t.sapphires.add(elapsed)
+            }
+        }
+    },
+    clickables: {
+        11: {
+            title: "强化升级",
+            display() {
+                if (!hasUpgrade("t", 11)) {
+                    return "强化升级：黄瓜层级，升级双倍黄瓜" +
+                        "<br>原效果：点数获取翻倍" +
+                        "<br>增加效果：时空粒子获取乘1e1000000，1~3维时空获取乘1e88888，4维时空获取乘1e30000，timewell获取乘3" +
+                        "<br>成本：15 timewell"
+                }
+                if (!hasUpgrade("t", 12)) {
+                    return "强化升级：黄瓜层级，升级黄瓜乱世" +
+                        "<br>原效果：根据黄瓜数量提升点数获取" +
+                        "<br>增加效果：时空粒子获取乘(1~4维时空维度数量之积^2.2)，timewell获取乘4" +
+                        "<br>成本：40 timewell"
+                }
+                if (!hasUpgrade("t", 13)) {
+                    return "强化升级：黄瓜层级，升级Cucumber!!!" +
+                        "<br>原效果：根据点数数量提升黄瓜获取" +
+                        "<br>增加效果：时空粒子指数变为2000，o层级购买项成本除以1000000（原成本增长公式不变），timewell获取乘4" +
+                        "<br>成本：170 timewell"
+                }
+                if (!hasUpgrade("t", 14)) {
+                    return "强化升级：黄瓜层级，升级黄瓜殿堂" +
+                        "<br>原效果：点数获取翻5倍，解锁一个可购买项" +
+                        "<br>增加效果：1~3维时空获取乘1e150000，4维时空获取乘1e99999，timewell获取乘5" +
+                        "<br>成本：1000 timewell"
+                }
+                if (!hasUpgrade("t", 15)) {
+                    return "强化升级：黄瓜层级，升级黄瓜银行" +
+                        "<br>原效果：点数获取翻6倍" +
+                        "<br>增加效果：时空粒子指数变为2900，o层级购买项成本除以1e20（原成本增长公式不变），timewell获取乘6" +
+                        "<br>成本：5000 timewell"
+                }
+                if (!hasUpgrade("t", 21)) {
+                    return "强化升级：黄瓜层级，升级黄瓜GO!" +
+                        "<br>原效果：解锁新层级" +
+                        "<br>增加效果：解锁蓝宝石，每秒获得1蓝宝石，四维时空获取乘(1e10^蓝宝石数量)，timewell获取乘6" +
+                        "<br>成本：55555 timewell"
+                }
+                if (!hasUpgrade("t", 22)) {
+                    return "强化升级：黄瓜层级，升级黄瓜之仙" +
+                        "<br>原效果：解锁一个可购买项" +
+                        "<br>增加效果：解锁红宝石，每秒获得1红宝石，蓝宝石获取乘红宝石数量，timewell获取乘7" +
+                        "<br>成本：200000 timewell"
+                }
+                if (!hasUpgrade("t", 23)) {
+                    return "强化升级：黄瓜层级，升级cucumber god" +
+                        "<br>原效果：再解锁一个可购买项" +
+                        "<br>增加效果：解锁绿宝石，每秒获得1绿宝石，红宝石获取乘绿宝石数量，timewell获取乘8.57" +
+                        "<br>成本：1200000 timewell"
+                }
+                if (!hasUpgrade("t", 24)) {
+                    return "强化升级：黄瓜层级，升级cucumber king" +
+                        "<br>原效果：最后解锁一个可购买项" +
+                        "<br>增加效果：解锁璀璨宝石，每秒获得1璀璨宝石，绿宝石获取乘璀璨宝石数量，timewell获取乘9" +
+                        "<br>成本：15000000 timewell"
+                }
+                if (!hasUpgrade("t", 25)) {
+                    return "强化升级：黄瓜层级，升级cucumber emperor" +
+                        "<br>原效果：解锁新层级" +
+                        "<br>增加效果：c、m、u、i、o层级重置不再重置任何东西，解锁黑暗宝石，每秒获得1黑暗宝石，蓝、红、绿、璀璨宝石获取乘黑暗宝石数量，timewell获取乘9.99" +
+                        "<br>成本：100000000 timewell"
+                }
+                if (!hasUpgrade("t", 31)) {
+                    return "强化升级：黄瓜层级，升级dark cucumber" +
+                        "<br>原效果：黄瓜点数获取乘1e10" +
+                        "<br>增加效果：时空粒子指数变为5000，所有宝石获取乘1e9，timewell获取乘11.1111" +
+                        "<br>成本：2e9 timewell"
+                }
+                if (!hasUpgrade("t", 32)) {
+                    return "强化升级：黄瓜层级，升级infinite cucumber" +
+                        "<br>原效果：黄瓜点数获取乘2e11" +
+                        "<br>增加效果：时空粒子指数变为12500，所有宝石获取乘5e8，timewell获取乘10.9474" +
+                        "<br>成本：3e10 timewell"
+                }
+                if (!hasUpgrade("t", 33)) {
+                    return "强化升级：黄瓜层级，升级infinite cucumber^2" +
+                        "<br>原效果：点数获取乘3e12，解锁黄瓜可购买项5" +
+                        "<br>增加效果：时空粒子指数变为50000，所有宝石获取乘2.5e8，timewell获取乘9.1415926" +
+                        "<br>成本：1e12 timewell"
+                }
+                if (!hasUpgrade("t", 34)) {
+                    return "强化升级：黄瓜层级，升级infinite cucumber^3" +
+                        "<br>原效果：点数获取乘4e13，解锁黄瓜可购买项6" +
+                        "<br>增加效果：时空粒子指数变为250000，所有宝石获取乘1.25e8，timewell获取乘7.777777" +
+                        "<br>成本：2e13 timewell"
+                }
+                if (!hasUpgrade("t", 35)) {
+                    return "强化升级：黄瓜层级，升级infinite cucumber^10086" +
+                        "<br>原效果：点数获取乘5e14" +
+                        "<br>增加效果：解锁离子层级，每秒获得1离子" +
+                        "<br>成本：1.79e308 origin"
+                }
+                return "暂无可强化升级"
+            },
+            unlocked() { return hasMilestone("t", 7) },
+            canClick() {
+                if (!hasUpgrade("t", 11)) return player.t.points.gte(15)
+                if (!hasUpgrade("t", 12)) return player.t.points.gte(40)
+                if (!hasUpgrade("t", 13)) return player.t.points.gte(170)
+                if (!hasUpgrade("t", 14)) return player.t.points.gte(1000)
+                if (!hasUpgrade("t", 15)) return player.t.points.gte(5000)
+                if (!hasUpgrade("t", 21)) return player.t.points.gte(55555)
+                if (!hasUpgrade("t", 22)) return player.t.points.gte(200000)
+                if (!hasUpgrade("t", 23)) return player.t.points.gte(1200000)
+                if (!hasUpgrade("t", 24)) return player.t.points.gte(15000000)
+                if (!hasUpgrade("t", 25)) return player.t.points.gte(100000000)
+                if (!hasUpgrade("t", 31)) return player.t.points.gte(2000000000)
+                if (!hasUpgrade("t", 32)) return player.t.points.gte(30000000000)
+                if (!hasUpgrade("t", 33)) return player.t.points.gte("1e12")
+                if (!hasUpgrade("t", 34)) return player.t.points.gte("2e13")
+                if (!hasUpgrade("t", 35)) return player.o.points.gte("1.79e308")
+                return false
+            },
+            onClick() {
+                if (!hasUpgrade("t", 11)) {
+                    if (player.t.points.lt(15)) return
+                    player.t.points = player.t.points.sub(15)
+                    player.t.upgrades.push(11)
+                    return
+                }
+                if (!hasUpgrade("t", 12)) {
+                    if (player.t.points.lt(40)) return
+                    player.t.points = player.t.points.sub(40)
+                    player.t.upgrades.push(12)
+                    return
+                }
+                if (!hasUpgrade("t", 13)) {
+                    if (player.t.points.lt(170)) return
+                    player.t.points = player.t.points.sub(170)
+                    player.t.upgrades.push(13)
+                    return
+                }
+                if (!hasUpgrade("t", 14)) {
+                    if (player.t.points.lt(1000)) return
+                    player.t.points = player.t.points.sub(1000)
+                    player.t.upgrades.push(14)
+                    return
+                }
+                if (!hasUpgrade("t", 15)) {
+                    if (player.t.points.lt(5000)) return
+                    player.t.points = player.t.points.sub(5000)
+                    player.t.upgrades.push(15)
+                    return
+                }
+                if (!hasUpgrade("t", 21)) {
+                    if (player.t.points.lt(55555)) return
+                    player.t.points = player.t.points.sub(55555)
+                    player.t.upgrades.push(21)
+                    return
+                }
+                if (!hasUpgrade("t", 22)) {
+                    if (player.t.points.lt(200000)) return
+                    player.t.points = player.t.points.sub(200000)
+                    player.t.upgrades.push(22)
+                    return
+                }
+                if (!hasUpgrade("t", 23)) {
+                    if (player.t.points.lt(1200000)) return
+                    player.t.points = player.t.points.sub(1200000)
+                    player.t.upgrades.push(23)
+                    return
+                }
+                if (!hasUpgrade("t", 24)) {
+                    if (player.t.points.lt(15000000)) return
+                    player.t.points = player.t.points.sub(15000000)
+                    player.t.upgrades.push(24)
+                    return
+                }
+                if (!hasUpgrade("t", 25)) {
+                    if (player.t.points.lt(100000000)) return
+                    player.t.points = player.t.points.sub(100000000)
+                    player.t.upgrades.push(25)
+                    return
+                }
+                if (!hasUpgrade("t", 31)) {
+                    if (player.t.points.lt(2000000000)) return
+                    player.t.points = player.t.points.sub(2000000000)
+                    player.t.upgrades.push(31)
+                    return
+                }
+                if (!hasUpgrade("t", 32)) {
+                    if (player.t.points.lt(30000000000)) return
+                    player.t.points = player.t.points.sub(30000000000)
+                    player.t.upgrades.push(32)
+                    return
+                }
+                if (!hasUpgrade("t", 33)) {
+                    if (player.t.points.lt("1e12")) return
+                    player.t.points = player.t.points.sub("1e12")
+                    player.t.upgrades.push(33)
+                    return
+                }
+                if (!hasUpgrade("t", 34)) {
+                    if (player.t.points.lt("2e13")) return
+                    player.t.points = player.t.points.sub("2e13")
+                    player.t.upgrades.push(34)
+                    return
+                }
+                if (!hasUpgrade("t", 35)) {
+                    let cost = new Decimal("1.79e308")
+                    if (player.o.points.lt(cost)) return
+                    player.o.points = player.o.points.sub(cost)
+                    player.t.upgrades.push(35)
+                    player.ion.unlocked = true
+                    needCanvasUpdate = true
+                    return
+                }
+            },
+            style() {
+                return {
+                    background: "linear-gradient(90deg, #ff0000, #00ff00)",
+                    color: "#ffffff",
+                    width: "300px",
+                    height: "300px",
+                    minHeight: "300px",
+                    boxSizing: "border-box",
+                    padding: "14px",
+                    fontSize: "13px",
+                    lineHeight: "1.5",
+                    whiteSpace: "normal",
+                    overflowWrap: "anywhere",
+                }
+            },
+        },
+    },
+    midsection: [
+        ["display-text", function() {
+            let effects = []
+            if (hasUpgrade("t", 11)) {
+                effects.push("黄瓜层级升级11（双倍黄瓜）：时空粒子获取乘1e1000000，1~3维时空获取乘1e88888，4维时空获取乘1e30000，timewell获取乘3")
+            }
+            if (hasUpgrade("t", 12)) {
+                effects.push("黄瓜层级升级12（黄瓜乱世）：时空粒子获取乘(1~4维时空维度数量之积^2.2)，timewell获取乘4")
+            }
+            if (hasUpgrade("t", 13)) {
+                effects.push("黄瓜层级升级13（Cucumber!!!）：时空粒子指数变为2000，o层级购买项成本除以1000000（原成本增长公式不变），timewell获取乘4")
+            }
+            if (hasUpgrade("t", 14)) {
+                effects.push("黄瓜层级升级14（黄瓜殿堂）：1~3维时空获取乘1e150000，4维时空获取乘1e99999，timewell获取乘5")
+            }
+            if (hasUpgrade("t", 15)) {
+                effects.push("黄瓜层级升级15（黄瓜银行）：时空粒子指数变为2900，o层级购买项成本除以1e20（原成本增长公式不变），timewell获取乘6")
+            }
+            if (hasUpgrade("t", 21)) {
+                effects.push("黄瓜层级升级21（黄瓜GO!）：解锁蓝宝石，每秒获得1蓝宝石，四维时空获取乘(1e10^蓝宝石数量)，timewell获取乘6")
+            }
+            if (hasUpgrade("t", 22)) {
+                effects.push("黄瓜层级升级22（黄瓜之仙）：解锁红宝石，每秒获得1红宝石，蓝宝石获取乘红宝石数量，timewell获取乘7")
+            }
+            if (hasUpgrade("t", 23)) {
+                effects.push("黄瓜层级升级23（cucumber god）：解锁绿宝石，每秒获得1绿宝石，红宝石获取乘绿宝石数量，timewell获取乘8.57")
+            }
+            if (hasUpgrade("t", 24)) {
+                effects.push("黄瓜层级升级24（cucumber king）：解锁璀璨宝石，每秒获得1璀璨宝石，绿宝石获取乘璀璨宝石数量，timewell获取乘9")
+            }
+            if (hasUpgrade("t", 25)) {
+                effects.push("黄瓜层级升级25（cucumber emperor）：c、m、u、i、o层级重置不再重置任何东西，解锁黑暗宝石，每秒获得1黑暗宝石，蓝、红、绿、璀璨宝石获取乘黑暗宝石数量，timewell获取乘9.99")
+            }
+            if (hasUpgrade("t", 31)) {
+                effects.push("黄瓜层级升级31（dark cucumber）：时空粒子指数变为5000，所有宝石获取乘1e9，timewell获取乘11.1111")
+            }
+            if (hasUpgrade("t", 32)) {
+                effects.push("黄瓜层级升级32（infinite cucumber）：时空粒子指数变为12500，所有宝石获取乘5e8，timewell获取乘10.9474")
+            }
+            if (hasUpgrade("t", 33)) {
+                effects.push("黄瓜层级升级33（infinite cucumber^2）：时空粒子指数变为50000，所有宝石获取乘2.5e8，timewell获取乘9.1415926")
+            }
+            if (hasUpgrade("t", 34)) {
+                effects.push("黄瓜层级升级34（infinite cucumber^3）：时空粒子指数变为250000，所有宝石获取乘1.25e8，timewell获取乘7.777777")
+            }
+            if (hasUpgrade("t", 35)) {
+                effects.push("黄瓜层级升级35（infinity cucumber^10086）：解锁离子层级，每秒获得1离子")
+            }
+            return effects.length ? "已强化升级效果：<br>" + effects.join("<br>") : ""
+        }],
+        ["display-text", function() {
+            if (!hasUpgrade("t", 21)) return ""
+            return '<span style="background: linear-gradient(90deg, #00008b, #00ffff); background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent;">蓝宝石：' +
+                format(player.t.sapphires) +
+                "</span>"
+        }],
+        ["display-text", function() {
+            if (!hasUpgrade("t", 22)) return ""
+            return '<span style="background: linear-gradient(90deg, #8b0000, #ffb6c1); background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent;">红宝石：' +
+                format(player.t.rubies) +
+                "</span>"
+        }],
+        ["display-text", function() {
+            if (!hasUpgrade("t", 23)) return ""
+            return '<span style="background: linear-gradient(90deg, #006400, #90ee90); background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent;">绿宝石：' +
+                format(player.t.emeralds) +
+                "</span>"
+        }],
+        ["display-text", function() {
+            if (!hasUpgrade("t", 24)) return ""
+            return '<span style="background: linear-gradient(90deg, red, orange, yellow, green, blue, indigo, violet); background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent;">璀璨宝石：' +
+                format(player.t.radiantGems) +
+                "</span>"
+        }],
+        ["display-text", function() {
+            if (!hasUpgrade("t", 25)) return ""
+            return '<span style="background: linear-gradient(90deg, #808080, #ffffff); background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent;">黑暗宝石：' +
+                format(player.t.darkGems) +
+                "</span>"
+        }],
+    ],
+    milestones: {
+        0: {
+            requirementDescription: "获得 1 timewell",
+            effectDescription: "每秒获得可重置黄瓜点数和 money 的 1e50%；黄瓜点数获取乘1e20，money获取乘1e18，宇宙获取乘1e10,自动解锁c,m和u层级",
+            done() { return player.t.points.gte(1) }
+        },
+        1: {
+            requirementDescription: "获得 2 timewell",
+            effectDescription: "每秒获得可重置无限点数的 1000%,自动解锁i层级",
+            done() { return player.t.points.gte(2) }
+        },
+        2: {
+            requirementDescription: "获得 3 timewell",
+            effectDescription: "每秒获得可重置无限点数的 100000%,自动购买i层级升级,1~3维时空获取乘1e2000,四维时空获取乘1e1999",
+            done() { return player.t.points.gte(3) }
+        },
+        3: {
+            requirementDescription: "获得 4 timewell",
+            effectDescription: "每秒获得可重置无限点数的 1e8%,保留i层级里程碑0,1,3,4,5,1~3维时空获取乘1e3000,四维时空获取乘1e2999",
+            done() { return player.t.points.gte(4) }
+        },
+        4: {
+            requirementDescription: "获得 5 timewell",
+            effectDescription: "每秒获得可重置无限点数的 1e10%,1~3维时空获取乘1e5000,四维时空获取乘1e4999,购买o层级购买项时不再消耗origin(origin数量仍需>=购买项成本)",
+            done() { return player.t.points.gte(5) }
+        },
+        5: {
+            requirementDescription: "获得 7 timewell",
+            effectDescription: "1~3维时空获取乘1e10000,四维时空获取乘1e9999,自动购买o层级购买项",
+            done() { return player.t.points.gte(7) }
+        },
+        6: {
+            requirementDescription: "获得 10 timewell",
+            effectDescription: "1~3维时空获取乘1e15000,四维时空获取乘1e14999,自动购买o层级升级,购买o层级升级不再消耗origin(origin数量仍需>=成本)",
+            done() { return player.t.points.gte(10) }
+        },
+        7: {
+            requirementDescription: "获得 15 timewell",
+            effectDescription: "1~3维时空获取乘1e25000,四维时空获取乘1e24999,每秒钟获取可重置origin的%100,自动解锁o层级,解锁强化升级",
+            done() { return player.t.points.gte(15) }
+        },
+    },
+})
+
+addLayer("ion", {
+    name: "ion",
+    symbol: "IO",
+    position: 0,
+    row: 3,
+    color: "#ffff00",
+    resource: "ion",
+    type: "none",
+    startData() {
+        return {
+            unlocked: false,
+            points: new Decimal(0),
+        }
+    },
+    layerShown() {
+        return hasUpgrade("t", 35) || player.ion.unlocked
+    },
+    update(diff) {
+        if (hasUpgrade("t", 35)) {
+            player.ion.points = player.ion.points.add(new Decimal(diff))
+            player.ion.unlocked=true
+        }
+    },
+    upgrades:{
+11: {
+            title: "yeah!!!!!",
+            description: "抵达0.02版本终点",
+            cost: new Decimal(10),
+            unlocked() { return true },
+    },
+
+
+
+    }
 })
