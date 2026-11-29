@@ -12,11 +12,13 @@ let modInfo = {
 
 // Set your version in num and name
 let VERSION = {
-	num: "0.01",
+	num: "0.02",
 	name: "Literally nothing",
 }
 
 let changelog = `<h1>Changelog:</h1><br>
+    <h3>v0.02</h3>
+	    - 一大堆内容<br>
 	<h3>v0.01</h3><br>
 		- Added things.<br>
 		- Added stuff.<br>
@@ -92,7 +94,7 @@ var displayThings = [
 
 // Determines when the game "ends"
 function isEndgame() {
-	return player.points.gte(new Decimal("e280000000"))
+	return player.points.gte(new Decimal("1e1e22"))
 }
 
 
