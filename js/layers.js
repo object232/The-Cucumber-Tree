@@ -1811,7 +1811,7 @@ addLayer("t", {
                     return "强化升级：黄瓜层级，升级infinite cucumber^10086" +
                         "<br>原效果：点数获取乘5e14" +
                         "<br>增加效果：解锁离子层级，每秒获得1离子" +
-                        "<br>成本：1.79e308 origin"
+                        "<br>成本：1.79e290 origin"
                 }
                 return "暂无可强化升级"
             },
@@ -1831,7 +1831,7 @@ addLayer("t", {
                 if (!hasUpgrade("t", 32)) return player.t.points.gte(30000000000)
                 if (!hasUpgrade("t", 33)) return player.t.points.gte("1e12")
                 if (!hasUpgrade("t", 34)) return player.t.points.gte("2e13")
-                if (!hasUpgrade("t", 35)) return player.o.points.gte("1.79e308")
+                if (!hasUpgrade("t", 35)) return player.o.points.gte("1.79e290")
                 return false
             },
             onClick() {
@@ -1920,7 +1920,7 @@ addLayer("t", {
                     return
                 }
                 if (!hasUpgrade("t", 35)) {
-                    let cost = new Decimal("1.79e308")
+                    let cost = new Decimal("1.79e290")
                     if (player.o.points.lt(cost)) return
                     player.o.points = player.o.points.sub(cost)
                     player.t.upgrades.push(35)
