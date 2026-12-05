@@ -26,6 +26,18 @@ function getSapphireDimensionMultiplier() {
     return Decimal.pow(10, player.t.sapphires.times(10))
 }
 
+function getStarGemGainMultiplier() {
+    let mult = new Decimal(1)
+    if (hasUpgrade("star", 11)) {
+        mult = mult.times(player.star.points).times(player.star.starFragments).times("1e250")
+    }
+    if (hasUpgrade("star", 12)) mult = mult.times("1.11e333")
+    if (hasUpgrade("star", 13)) mult = mult.times("1.11e334")
+    if (hasUpgrade("star", 14)) mult = mult.times("1.11e335")
+    if (hasUpgrade("star", 15)) mult = mult.times("1e404")
+    return mult
+}
+
 function multiplyDecimalPolynomials(a, b) {
     let result = Array.from({ length: a.length + b.length - 1 }, () => new Decimal(0))
     for (let i = 0; i < a.length; i++) {
@@ -50,6 +62,58 @@ function evaluateDecimalPolynomial(polynomial, value) {
         result = result.times(value).add(polynomial[i])
     }
     return result
+}
+
+function createIonBlockClickable(position) {
+    return {
+        wrapperStyle: {
+            margin: "0",
+            width: "64px",
+            height: "64px",
+        },
+        display() {
+            return String(position + 1)
+        },
+        unlocked() {
+            return hasUpgrade("ion", 22)
+        },
+        canClick() {
+            return hasUpgrade("ion", 22) && player.ion.activeBlock === position
+        },
+        onClick() {
+            player.ion.blockClicks = player.ion.blockClicks.add(1)
+            let blockGain = hasUpgrade("ion", 23) ? player.ion.blockClicks : new Decimal(1)
+            if (hasUpgrade("ion", 24)) {
+                blockGain = blockGain.times(player.ion.pureIons.times(100))
+                if (Math.random() < 0.1) {
+                    player.ion.pureIonsPerSecond = player.ion.pureIonsPerSecond.add(1)
+                }
+            }
+            if (hasUpgrade("ion", 31)) {
+                blockGain = blockGain.times(player.ion.pureIons.times(222))
+            }
+            player.ion.blocks = player.ion.blocks.add(blockGain)
+            let nextPosition = Math.floor(Math.random() * 8)
+            if (nextPosition >= position) nextPosition++
+            player.ion.activeBlock = nextPosition
+        },
+        style() {
+            return {
+                width: "64px",
+                height: "64px",
+                minWidth: "64px",
+                minHeight: "64px",
+                boxSizing: "border-box",
+                borderRadius: "0",
+                padding: "0",
+                color: "#ffffff",
+                background: player.ion.activeBlock === position
+                    ? "linear-gradient(135deg, #00008b, #87cefa)"
+                    : "#333333",
+                border: "2px solid #777777",
+            }
+        },
+    }
 }
 
 function payOriginUpgrade() {
@@ -1658,30 +1722,62 @@ addLayer("t", {
             if (hasUpgrade("t", 32)) gemGainMultiplier = gemGainMultiplier.times("5e8")
             if (hasUpgrade("t", 33)) gemGainMultiplier = gemGainMultiplier.times("2.5e8")
             if (hasUpgrade("t", 34)) gemGainMultiplier = gemGainMultiplier.times("1.25e8")
-            let darkGemPolynomial = [player.t.darkGems, gemGainMultiplier]
-            let gemGainPolynomial = [gemGainMultiplier]
-            let radiantGemRate = multiplyDecimalPolynomials(darkGemPolynomial, gemGainPolynomial)
+            if (hasUpgrade("ion", 12)) gemGainMultiplier = gemGainMultiplier.times("1.1e9")
+            if (hasUpgrade("ion", 13)) gemGainMultiplier = gemGainMultiplier.times("5.5e9")
+            if (hasUpgrade("ion", 14)) gemGainMultiplier = gemGainMultiplier.times("1e10")
+            if (hasUpgrade("ion", 15)) gemGainMultiplier = gemGainMultiplier.times("1.15e10")
+            if (hasUpgrade("ion", 21)) gemGainMultiplier = gemGainMultiplier.times("2e11")
+            if (hasUpgrade("ion", 25)) gemGainMultiplier = gemGainMultiplier.times("2e33")
+            if (hasUpgrade("ion", 31)) gemGainMultiplier = gemGainMultiplier.times("2e54")
+            if (hasUpgrade("ion", 32)) gemGainMultiplier = gemGainMultiplier.times("2e250")
+            if (hasUpgrade("ion", 14)) gemGainMultiplier = gemGainMultiplier.times(player.ion.stages.times("1e7"))
+            gemGainMultiplier = gemGainMultiplier.times(getStarGemGainMultiplier())
+            let darkGemGainMultiplier = gemGainMultiplier
+            if (hasUpgrade("ion", 11)) darkGemGainMultiplier = darkGemGainMultiplier.times("7.5e8")
+            if (hasUpgrade("ion", 22)) darkGemGainMultiplier = darkGemGainMultiplier.times("6e11")
+            if (hasUpgrade("ion", 23)) darkGemGainMultiplier = darkGemGainMultiplier.times("6e15")
+            if (hasUpgrade("ion", 24)) darkGemGainMultiplier = darkGemGainMultiplier.times("6e20")
+            let darkGemPolynomial = [player.t.darkGems, darkGemGainMultiplier]
+            let radiantGemGainMultiplier = new Decimal(gemGainMultiplier)
+            if (hasUpgrade("ion", 22)) radiantGemGainMultiplier = radiantGemGainMultiplier.times("5e11")
+            if (hasUpgrade("ion", 23)) radiantGemGainMultiplier = radiantGemGainMultiplier.times("5e15")
+            if (hasUpgrade("ion", 24)) radiantGemGainMultiplier = radiantGemGainMultiplier.times("5e20")
+            let radiantGemPolynomialRate = [radiantGemGainMultiplier]
+            let radiantGemRate = multiplyDecimalPolynomials(darkGemPolynomial, radiantGemPolynomialRate)
             let radiantGemPolynomial = integrateDecimalPolynomial(player.t.radiantGems, radiantGemRate)
             let emeraldRate = multiplyDecimalPolynomials(radiantGemPolynomial, darkGemPolynomial)
-            emeraldRate = multiplyDecimalPolynomials(emeraldRate, gemGainPolynomial)
+            let emeraldGemGainMultiplier = new Decimal(gemGainMultiplier)
+            if (hasUpgrade("ion", 22)) emeraldGemGainMultiplier = emeraldGemGainMultiplier.times("3e11")
+            if (hasUpgrade("ion", 23)) emeraldGemGainMultiplier = emeraldGemGainMultiplier.times("3e15")
+            if (hasUpgrade("ion", 24)) emeraldGemGainMultiplier = emeraldGemGainMultiplier.times("3e20")
+            emeraldRate = multiplyDecimalPolynomials(emeraldRate, [emeraldGemGainMultiplier])
             let emeraldPolynomial = integrateDecimalPolynomial(player.t.emeralds, emeraldRate)
             let rubyRate = multiplyDecimalPolynomials(emeraldPolynomial, darkGemPolynomial)
-            rubyRate = multiplyDecimalPolynomials(rubyRate, gemGainPolynomial)
+            let rubyGemGainMultiplier = new Decimal(gemGainMultiplier)
+            if (hasUpgrade("ion", 22)) rubyGemGainMultiplier = rubyGemGainMultiplier.times("2e11")
+            if (hasUpgrade("ion", 23)) rubyGemGainMultiplier = rubyGemGainMultiplier.times("2e15")
+            if (hasUpgrade("ion", 24)) rubyGemGainMultiplier = rubyGemGainMultiplier.times("2e20")
+            rubyRate = multiplyDecimalPolynomials(rubyRate, [rubyGemGainMultiplier])
             let rubyPolynomial = integrateDecimalPolynomial(player.t.rubies, rubyRate)
             let sapphireRate = multiplyDecimalPolynomials(rubyPolynomial, darkGemPolynomial)
-            sapphireRate = multiplyDecimalPolynomials(sapphireRate, gemGainPolynomial)
+            let sapphireGemGainMultiplier = new Decimal(gemGainMultiplier)
+            if (hasUpgrade("ion", 22)) sapphireGemGainMultiplier = sapphireGemGainMultiplier.times("4e11")
+            if (hasUpgrade("ion", 23)) sapphireGemGainMultiplier = sapphireGemGainMultiplier.times("4e15")
+            if (hasUpgrade("ion", 24)) sapphireGemGainMultiplier = sapphireGemGainMultiplier.times("4e20")
+            sapphireRate = multiplyDecimalPolynomials(sapphireRate, [sapphireGemGainMultiplier])
             let sapphirePolynomial = integrateDecimalPolynomial(player.t.sapphires, sapphireRate)
 
-            player.t.darkGems = player.t.darkGems.add(elapsed.times(gemGainMultiplier))
+            player.t.darkGems = player.t.darkGems.add(elapsed.times(darkGemGainMultiplier))
             player.t.radiantGems = evaluateDecimalPolynomial(radiantGemPolynomial, elapsed)
             player.t.emeralds = evaluateDecimalPolynomial(emeraldPolynomial, elapsed)
             player.t.rubies = evaluateDecimalPolynomial(rubyPolynomial, elapsed)
             player.t.sapphires = evaluateDecimalPolynomial(sapphirePolynomial, elapsed)
         } else if (hasUpgrade("t", 21)) {
             let elapsed = new Decimal(diff)
+            let scaledElapsed = elapsed.times(getStarGemGainMultiplier())
             if (hasUpgrade("t", 22)) {
                 let startingRubies = player.t.rubies
-                let elapsedSquared = elapsed.pow(2)
+                let elapsedSquared = scaledElapsed.pow(2)
                 let sapphireGain
                 let rubyGain
                 if (hasUpgrade("t", 23)) {
@@ -1689,33 +1785,33 @@ addLayer("t", {
                     let emeraldGain
                     if (hasUpgrade("t", 24)) {
                         let startingRadiantGems = player.t.radiantGems
-                        let elapsedCubed = elapsedSquared.times(elapsed)
-                        let elapsedFourth = elapsedCubed.times(elapsed)
-                        emeraldGain = startingRadiantGems.times(elapsed).add(elapsedSquared.div(2))
-                        rubyGain = startingEmeralds.times(elapsed)
+                        let elapsedCubed = elapsedSquared.times(scaledElapsed)
+                        let elapsedFourth = elapsedCubed.times(scaledElapsed)
+                        emeraldGain = startingRadiantGems.times(scaledElapsed).add(elapsedSquared.div(2))
+                        rubyGain = startingEmeralds.times(scaledElapsed)
                             .add(startingRadiantGems.times(elapsedSquared).div(2))
                             .add(elapsedCubed.div(6))
-                        sapphireGain = startingRubies.times(elapsed)
+                        sapphireGain = startingRubies.times(scaledElapsed)
                             .add(startingEmeralds.times(elapsedSquared).div(2))
                             .add(startingRadiantGems.times(elapsedCubed).div(6))
                             .add(elapsedFourth.div(24))
-                        player.t.radiantGems = startingRadiantGems.add(elapsed)
+                        player.t.radiantGems = startingRadiantGems.add(scaledElapsed)
                     } else {
-                        rubyGain = startingEmeralds.times(elapsed).add(elapsedSquared.div(2))
-                        sapphireGain = startingRubies.times(elapsed)
+                        rubyGain = startingEmeralds.times(scaledElapsed).add(elapsedSquared.div(2))
+                        sapphireGain = startingRubies.times(scaledElapsed)
                             .add(startingEmeralds.times(elapsedSquared).div(2))
-                            .add(elapsed.pow(3).div(6))
-                        emeraldGain = elapsed
+                            .add(scaledElapsed.pow(3).div(6))
+                        emeraldGain = scaledElapsed
                     }
                     player.t.emeralds = startingEmeralds.add(emeraldGain)
                 } else {
-                    rubyGain = elapsed
-                    sapphireGain = startingRubies.times(elapsed).add(elapsedSquared.div(2))
+                    rubyGain = scaledElapsed
+                    sapphireGain = startingRubies.times(scaledElapsed).add(elapsedSquared.div(2))
                 }
                 player.t.sapphires = player.t.sapphires.add(sapphireGain)
                 player.t.rubies = startingRubies.add(rubyGain)
             } else {
-                player.t.sapphires = player.t.sapphires.add(elapsed)
+                player.t.sapphires = player.t.sapphires.add(scaledElapsed)
             }
         }
     },
@@ -2074,7 +2170,7 @@ addLayer("t", {
 addLayer("ion", {
     name: "ion",
     symbol: "IO",
-    position: 0,
+    position: 7,
     row: 3,
     color: "#ffff00",
     resource: "ion",
@@ -2083,6 +2179,12 @@ addLayer("ion", {
         return {
             unlocked: false,
             points: new Decimal(0),
+            stages: new Decimal(0),
+            blocks: new Decimal(0),
+            blockClicks: new Decimal(0),
+            pureIons: new Decimal(0),
+            pureIonsPerSecond: new Decimal(0),
+            activeBlock: Math.floor(Math.random() * 9),
         }
     },
     layerShown() {
@@ -2090,19 +2192,403 @@ addLayer("ion", {
     },
     update(diff) {
         if (hasUpgrade("t", 35)) {
-            player.ion.points = player.ion.points.add(new Decimal(diff))
+            let ionGainMultiplier = hasUpgrade("ion", 14) ? 12*4.5*4.5 : hasUpgrade("ion", 13) ? 12*4.5 : hasUpgrade("ion", 12) ? 12 : hasUpgrade("ion", 11) ? 3 : 1
+            if (hasUpgrade("ion", 15)) ionGainMultiplier *= 6.6
+            if (hasUpgrade("ion", 21)) ionGainMultiplier *= 8.8
+            if (hasUpgrade("ion", 22)) ionGainMultiplier *= 8.8
+            if (hasUpgrade("ion", 23)) ionGainMultiplier *= 12.8
+            if (hasUpgrade("ion", 24)) ionGainMultiplier *= 12.5
+            let elapsed = new Decimal(diff)
+            if (hasUpgrade("ion", 24)) {
+                let pureIonGainMultiplier = hasUpgrade("ion", 31) ? 55 : 1
+                player.ion.pureIons = player.ion.pureIons.add(
+                    elapsed.times(player.ion.pureIonsPerSecond).times(pureIonGainMultiplier)
+                )
+                ionGainMultiplier = new Decimal(ionGainMultiplier).times(player.ion.pureIons.times(100))
+            }
+            if (hasUpgrade("ion", 31)) {
+                ionGainMultiplier = new Decimal(ionGainMultiplier).times(player.ion.pureIons.times(222))
+            }
+            let ionGain = elapsed.times(ionGainMultiplier)
+            if (hasUpgrade("ion", 14)) {
+                let stageGain = player.ion.points.times(elapsed)
+                    .add(ionGain.times(elapsed).div(2))
+                    .div(10000)
+                if (hasUpgrade("ion", 15)) stageGain = stageGain.times(2.5)
+                if (hasUpgrade("ion", 21)) stageGain = stageGain.times(5)
+                if (hasUpgrade("ion", 22)) {
+                    stageGain = stageGain.times(5).times(player.ion.blocks.times(10))
+                }
+                if (hasUpgrade("ion", 23)) stageGain = stageGain.times(7)
+                if (hasUpgrade("ion", 24)) stageGain = stageGain.times(7.2)
+                if (hasUpgrade("ion", 24)) stageGain = stageGain.times(player.ion.pureIons.times(100))
+                if (hasUpgrade("ion", 31)) stageGain = stageGain.times(player.ion.pureIons.times(222))
+                player.ion.stages = player.ion.stages.add(stageGain)
+            }
+            player.ion.points = player.ion.points.add(ionGain)
             player.ion.unlocked=true
         }
+    },
+    midsection: [
+        ["display-text", function() {
+            if (!hasUpgrade("ion", 14)) return ""
+            return "离子阶段：" + format(player.ion.stages) +
+                "<br>所有宝石获取倍率：x" + format(player.ion.stages.times("1e7"))
+        }],
+        ["display-text", function() {
+            if (!hasUpgrade("ion", 22)) return ""
+            return "离子方块获取方式：点击当前亮起的方块，" +
+                (hasUpgrade("ion", 23) ? "获取数量随累计点击次数递增" : "每次获得1个离子方块") +
+                "；获得后会随机点亮另一个方块。" +
+                (hasUpgrade("ion", 24)
+                    ? "<br>纯净离子获取方式：每次点击离子方块有10%概率使每秒获得纯净离子数+1"
+                    : "") +
+                "<br>离子方块：" + formatWhole(player.ion.blocks) +
+                "<br>离子阶段获取倍率：x" + format(player.ion.blocks.times(10)) +
+                (hasUpgrade("ion", 24)
+                    ? "<br>纯净离子：" + format(player.ion.pureIons) +
+                        "<br>每秒获得纯净离子：" + format(player.ion.pureIonsPerSecond.times(hasUpgrade("ion", 31) ? 55 : 1)) +
+                        "<br>纯净离子获取倍率：x" + format(player.ion.pureIons.times(100))
+                    : "") +
+                (hasUpgrade("ion", 23)
+                    ? "<br>离子方块点击次数：" + formatWhole(player.ion.blockClicks) +
+                        "<br>下次点击离子方块获取倍率：x" + formatWhole(player.ion.blockClicks.add(1))
+                    : "")
+        }],
+    ],
+    clickables: {
+        11: createIonBlockClickable(0),
+        12: createIonBlockClickable(1),
+        13: createIonBlockClickable(2),
+        21: createIonBlockClickable(3),
+        22: createIonBlockClickable(4),
+        23: createIonBlockClickable(5),
+        31: createIonBlockClickable(6),
+        32: createIonBlockClickable(7),
+        33: createIonBlockClickable(8),
     },
     upgrades:{
 11: {
             title: "yeah!!!!!",
-            description: "抵达0.02版本终点",
+            description: "黑暗宝石获取乘7.5e8,离子获取乘3",
             cost: new Decimal(10),
             unlocked() { return true },
     },
+12: {
+            title: "wxlwdjeifdfreuye",
+            description: "所有宝石获取乘1.11e9,离子获取乘4",
+            cost: new Decimal(40),
+            unlocked() { return hasUpgrade("ion",11) },
+    },
+13: {
+            title: "啊啊啊啊啊啊啊",
+            description: "所有宝石获取乘5.55e9,离子获取乘4.5",
+            cost: new Decimal(150),
+            unlocked() { return hasUpgrade("ion",12)  },
+    },
+14: {
+            title: "1.234567",
+            description: "所有宝石获取乘1e10,离子获取乘4.5,解锁离子阶段",
+            cost: new Decimal(3333),
+            unlocked() { return hasUpgrade("ion",13)  },
+    },
+15: {
+            title: "lapapa",
+            description: "所有宝石获取乘1.15e10,离子获取乘6.6,离子阶段获取乘2.5",
+        cost: new Decimal(100),
+        currencyLayer: "ion",
+        currencyInternalName: "stages",
+        currencyDisplayName: "离子阶段",
+            unlocked() { return hasUpgrade("ion",14)  },
+    },
+21: {
+            title: "lapapaietoreoer",
+            description: "所有宝石获取乘2e11,离子获取乘8.8,离子阶段获取乘5",
+        cost: new Decimal(3000),
+        currencyLayer: "ion",
+        currencyInternalName: "stages",
+        currencyDisplayName: "离子阶段",
+            unlocked() { return hasUpgrade("ion",15)  },
+    },
+22: {
+            title: "n^^^^3",
+            description: "红宝石获取乘2e11,绿宝石获取乘3e11,蓝宝石获取乘4e11,璀璨宝石获取乘5e11,黑暗宝石获取乘6e11,离子获取乘8.8,离子阶段获取乘5,解锁离子方块",
+        cost: new Decimal(50000),
+        currencyLayer: "ion",
+        currencyInternalName: "stages",
+        currencyDisplayName: "离子阶段",
+            unlocked() { return hasUpgrade("ion",21)  },
+    },
+23: {
+            title: "n^^^^6",
+            description: "红宝石获取乘2e15,绿宝石获取乘3e15,蓝宝石获取乘4e15,璀璨宝石获取乘5e15,黑暗宝石获取乘6e15,离子获取乘12.8,离子阶段获取乘7,离子方块获取乘离子方块点击次数",
+        cost: new Decimal("1e9"),
+        currencyLayer: "ion",
+        currencyInternalName: "stages",
+        currencyDisplayName: "离子阶段",
+            unlocked() { return hasUpgrade("ion",22)  },
+    },
+24: {
+            title: "n^^^^99",
+    description: "红宝石获取乘2e20,绿宝石获取乘3e20,蓝宝石获取乘4e20,璀璨宝石获取乘5e20,黑暗宝石获取乘6e20,离子获取乘12.5,离子阶段获取乘7.2,解锁纯净离子；纯净离子使离子方块、离子和离子阶段获取乘纯净离子数×100",
+        cost: new Decimal("1e14"),
+        currencyLayer: "ion",
+        currencyInternalName: "stages",
+        currencyDisplayName: "离子阶段",
+            unlocked() { return hasUpgrade("ion",23)  },
+    },
+25: {
+            title: "n^^^^999",
+    description: "全体宝石获取乘2e33",
+        cost: new Decimal("1000"),
+        currencyLayer: "ion",
+        currencyInternalName: "pureIons",
+        currencyDisplayName: "纯净离子",
+            unlocked() { return hasUpgrade("ion",24)  },
+    },
+31: {
+            title: "n^^^^999",
+    description: "全体宝石获取乘2e54,离子,离子方块,离子阶段乘(纯净离子数乘222),纯净离子获取乘55",
+        cost: new Decimal("1000"),
+        currencyLayer: "ion",
+        currencyInternalName: "pureIons",
+        currencyDisplayName: "纯净离子",
+            unlocked() { return hasUpgrade("ion",25)  },
+    },
+32: {
+            title: "important",
+    description: "全体宝石获取乘2e250,解锁新层级",
+        cost: new Decimal("100000"),
+        currencyLayer: "ion",
+        currencyInternalName: "pureIons",
+        currencyDisplayName: "纯净离子",
+            unlocked() { return hasUpgrade("ion",31)  },
+        onPurchase() {
+            player.star.unlocked = true
+            needCanvasUpdate = true
+        },
+    },
+    }
+})
 
+const starfieldBackground = "radial-gradient(circle at 12% 20%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 28% 72%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 47% 34%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 69% 18%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 83% 66%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 91% 40%, #ffffff 0 1px, transparent 2px), " +
+    "linear-gradient(90deg, #06133d 0%, #78baff 50%, #06133d 100%)"
 
+const starNodeBackground = "radial-gradient(circle at 8% 30%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 18% 68%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 24% 18%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 34% 48%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 42% 78%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 51% 25%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 62% 62%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 70% 16%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 79% 43%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 89% 72%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(circle at 94% 31%, #ffffff 0 1px, transparent 2px), " +
+    "radial-gradient(ellipse at 42% 34%, #328ac1 0%, #17699f 54%, #0a4278 82%, #041e43 100%)"
+
+addLayer("star", {
+    name: "star",
+    symbol: "ST",
+    position: 8,
+    row: 3,
+    color: "#06133d",
+    nodeStyle: {
+        background: starNodeBackground,
+        border: "2px solid rgba(2, 18, 42, 0.9)",
+        borderRadius: "50%",
+        boxShadow: "0 2px 6px rgba(0, 0, 0, 0.65), inset 0 0 10px rgba(0, 18, 40, 0.4)",
+        color: "#061a38",
+        textShadow: "0 1px 1px rgba(255, 255, 255, 0.25)",
+    },
+    style: {
+        background: starfieldBackground,
+        color: "#ffffff",
+        padding: "18px",
+        borderRadius: "10px",
+    },
+    resource: "star",
+    type: "none",
+    startData() {
+        return {
+            unlocked: false,
+            points: new Decimal(0),
+            starFragments: new Decimal(0),
+            stargazing: false,
+        }
+    },
+    layerShown() {
+        return hasUpgrade("ion", 32) || player.star.unlocked
+    },
+    tabFormat: {
+        "星之页面": {
+            content: [
+                ["display-text", function() {
+                    return "Star：" + format(player.star.points) +
+                        "<br>星之碎片：" + format(player.star.starFragments) +
+                        "<br>退出观星后，star 每秒增加当前星之碎片数量"
+                }],
+                ["clickables", [1]],
+                ["upgrades", [1]],
+                ["upgrades", [2]],
+            ],
+        },
+        "观星页面": {
+            unlocked() {
+                return player.star.stargazing
+            },
+            content: [
+                ["display-text", function() {
+                    return "观星中……<br>星之碎片：" + format(player.star.starFragments) +
+                        "<br>观星期间 star 停止增长"
+                }],
+                ["clickables", [1]],
+                ["upgrade", 21],
+            ],
+        },
+    },
+    clickables: {
+        11: {
+            title: "开始观星",
+            display() {
+                return "进入观星页面，观星时星之碎片每秒增加 1"
+            },
+            unlocked() {
+                return !player.star.stargazing
+            },
+            canClick() {
+                return !player.star.stargazing
+            },
+            onClick() {
+                player.star.stargazing = true
+                player.subtabs.star.mainTabs = "观星页面"
+                updateTabFormats()
+                needCanvasUpdate = true
+            },
+        },
+        12: {
+            title: "结束观星",
+            display() {
+                return "退出观星，停止获得星之碎片"
+            },
+            unlocked() {
+                return player.star.stargazing
+            },
+            canClick() {
+                return player.star.stargazing
+            },
+            onClick() {
+                player.star.stargazing = false
+                player.star.upgrades = player.star.upgrades.filter(id => Number(id) !== 21)
+                player.subtabs.star.mainTabs = "星之页面"
+                updateTabFormats()
+                needCanvasUpdate = true
+            },
+        },
+    },
+    update(diff) {
+        if (hasUpgrade("ion", 32) && !player.star.unlocked) {
+            player.star.unlocked = true
+            needCanvasUpdate = true
+        }
+
+        if (player.star.stargazing &&
+            (player.tab !== this.layer || player.subtabs.star.mainTabs !== "观星页面")) {
+            player.star.stargazing = false
+            player.star.upgrades = player.star.upgrades.filter(id => Number(id) !== 21)
+            player.subtabs.star.mainTabs = "星之页面"
+            needCanvasUpdate = true
+        }
+
+        if (player.star.stargazing) {
+            let fragmentGain = new Decimal(diff)
+            if (hasUpgrade("star", 12)) fragmentGain = fragmentGain.times(3)
+            if (hasUpgrade("star", 13)) fragmentGain = fragmentGain.times(3.14)
+            if (hasUpgrade("star", 14)) fragmentGain = fragmentGain.times(3.16)
+            if (hasUpgrade("star", 15)) fragmentGain = fragmentGain.times(3.5)
+            if (hasUpgrade("star", 21)) fragmentGain = fragmentGain.times(2.5)
+            player.star.starFragments = player.star.starFragments.add(fragmentGain)
+        } else if (player.star.starFragments.gt(0)) {
+            let starGain = player.star.starFragments.times(diff)
+            if (hasUpgrade("star", 11)) starGain = starGain.times(2)
+            if (hasUpgrade("star", 13)) starGain = starGain.times(2)
+            if (hasUpgrade("star", 14)) starGain = starGain.times(3.2)
+            if (hasUpgrade("star", 15)) starGain = starGain.times(3.2)
+            addPoints(this.layer, starGain)
+        }
+    },
+    upgrades:{
+11: {
+            title: "beautiful",
+            description: "全体宝石获取乘(star乘星之碎片乘1e250),star获取乘2",
+            cost: new Decimal(1000),
+            unlocked() { return true },
+            style() {
+                return hasUpgrade("star", 11) ? { background: starfieldBackground } : {}
+            },
+    },
+12: {
+            title: "寻星之人!",
+            description: "所有宝石获取乘1.11e333,星之碎片获取乘3",
+            cost: new Decimal(3333),
+            unlocked() { return hasUpgrade("star",11) },
+            style() {
+                return hasUpgrade("star", 12) ? { background: starfieldBackground } : {}
+            },
+    },
+13: {
+            title: "寻星之人!!",
+            description: "所有宝石获取乘1.11e334,星之碎片获取乘3.14,star获取乘2",
+            cost: new Decimal(10000),
+            unlocked() { return hasUpgrade("star",12) },
+            style() {
+                return hasUpgrade("star", 13) ? { background: starfieldBackground } : {}
+            },
+    },
+14: {
+            title: "天文台",
+            description: "所有宝石获取乘1.11e335,星之碎片获取乘3.16,star获取乘3.2",
+            cost: new Decimal(100000),
+            unlocked() { return hasUpgrade("star",13) },
+            style() {
+                return hasUpgrade("star", 14) ? { background: starfieldBackground } : {}
+            },
+    },
+15: {
+            title: "天文望远镜",
+            description: "所有宝石获取乘1e404,星之碎片获取乘3.5,star获取乘3.2,在观星页面解锁观星升级(退出观星时观星升级失效)",
+            cost: new Decimal(1000000),
+            unlocked() { return hasUpgrade("star",14) },
+            style() {
+                return hasUpgrade("star", 15) ? { background: starfieldBackground } : {}
+            },
+    },
+21: {
+            title: "a beautiful star",
+            description: "观星期间星之碎片获取乘2.5，退出观星后清除",
+            cost: new Decimal(2500),
+            currencyLayer: "star",
+            currencyInternalName: "starFragments",
+            currencyDisplayName: "星之碎片",
+            unlocked() { return hasUpgrade("star", 15) && player.star.stargazing },
+            style() {
+                return hasUpgrade("star", 21) ? { background: starfieldBackground } : {}
+            },
+    },
+22: {
+            title: "...",
+            description: "通关v0.021版本",
+            cost: new Decimal(30000000),
+            unlocked() { return hasUpgrade("star",15) },
+            style() {
+                return hasUpgrade("star", 22) ? { background: starfieldBackground } : {}
+            },
+    },
 
     }
 })
