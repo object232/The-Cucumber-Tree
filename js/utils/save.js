@@ -133,7 +133,10 @@ function getStartGrid(layer) {
 
 function fixSave() {
 	defaultData = getStartPlayer();
+	let migrateIonBlockClicks = player.ion && player.ion.blockClicks === undefined;
 	fixData(defaultData, player);
+	if (migrateIonBlockClicks)
+		player.ion.blockClicks = new Decimal(player.ion.blocks || 0);
 
 	for (layer in layers) {
 		if (player[layer].best !== undefined)
@@ -318,7 +321,7 @@ var saveInterval = setInterval(function () {
 }, 5000);
 
 window.onbeforeunload = () => {
-    if (player.autosave) {
+    if (options.autosave) {
         save();
     }
 };
