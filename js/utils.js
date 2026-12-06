@@ -240,8 +240,97 @@ function nodeShown(layer) {
 }
 
 function layerunlocked(layer) {
+	if (["info-tab", "options-tab", "changelog-tab", "clear-values-tab"].includes(layer)) return true
+	if (layer === "star" && hasUpgrade("ion", 32)) return true
 	if (tmp[layer] && tmp[layer].type == "none") return (player[layer].unlocked)
 	return LAYERS.includes(layer) && (player[layer].unlocked || (tmp[layer].canReset && tmp[layer].layerShown))
+}
+
+const clearableResourceLabels = {
+	timeSpaceParticles: "时空粒子",
+	oneDimensionalSpace: "一维时空",
+	twoDimensionalSpace: "二维时空",
+	threeDimensionalSpace: "三维时空",
+	fourDimensionalSpace: "四维时空",
+	sapphires: "蓝宝石",
+	rubies: "红宝石",
+	emeralds: "绿宝石",
+	radiantGems: "璀璨宝石",
+	darkGems: "黑暗宝石",
+	stages: "离子阶段",
+	blocks: "离子方块",
+	blockClicks: "离子方块点击次数",
+	pureIons: "纯净离子",
+	pureIonsPerSecond: "纯净离子每秒获取量",
+}
+
+const clearableLayerLabels = {
+	c: "黄瓜",
+	m: "Money",
+	u: "宇宙",
+	i: "Infinity",
+	o: "Origin",
+	t: "时间井",
+	ion: "离子",
+}
+
+const clearablePointLabels = {
+	c: "黄瓜点数",
+	m: "Money",
+	u: "宇宙",
+	i: "Infinity",
+	o: "Origin",
+	t: "时间井",
+	ion: "离子",
+}
+
+const nonResourceDecimalFields = new Set(["total", "best", "spentOnBuyables"])
+
+function getClearableResourceEntries() {
+	const entries = [{
+		id: "player.points",
+		layer: "player",
+		key: "points",
+		label: "主点数",
+		value: player.points,
+	}]
+
+	for (const layer of LAYERS) {
+		if (!player[layer]) continue
+
+		for (const key of Object.keys(player[layer])) {
+			const value = player[layer][key]
+			if (!(value instanceof Decimal) || nonResourceDecimalFields.has(key)) continue
+
+			let valueLabel = clearableResourceLabels[key] || key
+			if (key === "points") valueLabel = clearablePointLabels[layer] || layers[layer].resource || "点数"
+			const layerLabel = clearableLayerLabels[layer] || layers[layer].name || layer
+			entries.push({
+				id: layer + "." + key,
+				layer,
+				key,
+				label: key === "points"
+					? valueLabel
+					: layerLabel + " - " + valueLabel,
+				value,
+			})
+		}
+	}
+
+	return entries
+}
+
+function clearResourceValue(layer, key) {
+	const entry = getClearableResourceEntries().find(item => item.layer === layer && item.key === key)
+	if (!entry) throw new Error("Cannot clear an unknown resource value.")
+	if (!confirm("确定将「" + entry.label + "」清空为 0 吗？")) return
+
+	if (layer === "player") player.points = new Decimal(0)
+	else Vue.set(player[layer], key, new Decimal(0))
+
+	updateTemp()
+	needCanvasUpdate = true
+	save()
 }
 
 function keepGoing() {
